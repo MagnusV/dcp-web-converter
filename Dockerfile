@@ -4,15 +4,19 @@ ENV DEBIAN_FRONTEND=noninteractive
 ENV PORT=3000
 ENV WORK_DIR=/tmp/dcp_jobs
 ENV MAX_UPLOAD_MB=1500
-ENV DCP_THREADS=2
+ENV DCP_THREADS=1
 
-# Paigalda ffmpeg ja dcpomatic2 tööriistad (kui dcpomatic2 on ametlikus repos saadaval)
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     ca-certificates \
     curl \
     gnupg \
-    && (apt-get install -y --no-install-recommends dcpomatic2 || true) \
+    lsb-release \
+    && mkdir -p /etc/apt/keyrings \
+    && curl -fsSL https://dcpomatic.com/dcpomatic.gpg | gpg --dearmor -o /etc/apt/keyrings/dcpomatic.gpg \
+    && echo "deb [signed-by=/etc/apt/keyrings/dcpomatic.gpg] https://dcpomatic.com/deb/debian bookworm main" > /etc/apt/sources.list.d/dcpomatic.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends dcpomatic2 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
