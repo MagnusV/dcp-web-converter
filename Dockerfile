@@ -6,9 +6,14 @@ ENV WORK_DIR=/tmp/dcp_jobs
 ENV MAX_UPLOAD_MB=1500
 ENV DCP_THREADS=1
 
+COPY *.deb /tmp/
+
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     ca-certificates \
+    && (dpkg -i /tmp/*.deb || true) \
+    && apt-get install -f -y --no-install-recommends \
+    && rm -f /tmp/*.deb \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
