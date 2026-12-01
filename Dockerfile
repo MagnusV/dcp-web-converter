@@ -9,14 +9,6 @@ ENV DCP_THREADS=1
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg \
     ca-certificates \
-    curl \
-    gnupg \
-    lsb-release \
-    && mkdir -p /etc/apt/keyrings \
-    && curl -fsSL https://dcpomatic.com/dcpomatic.gpg | gpg --dearmor -o /etc/apt/keyrings/dcpomatic.gpg \
-    && echo "deb [signed-by=/etc/apt/keyrings/dcpomatic.gpg] https://dcpomatic.com/deb/debian bookworm main" > /etc/apt/sources.list.d/dcpomatic.list \
-    && apt-get update \
-    && apt-get install -y --no-install-recommends dcpomatic2 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
