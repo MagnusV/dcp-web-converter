@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="et">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kinoklipi konverter — DCP & MP4 eelvaade</title>
+  <style>
+    :root {
+      --bg-top: #041338;
+      --bg-bot: #02081a;
+      --card: rgba(10, 28, 74, 0.85);
+      --border: rgba(102, 204, 255, 0.28);
+      --accent: #38bdf8;
+      --accent-2: #2563eb;
+      --success: #10b981;
+      --text: #f8fafc;
+      --muted: #93c5fd;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, var(--bg-top), var(--bg-bot));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 640px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    h1 { margin: 0 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 22px; color: var(--muted); font-size: 14px; }
+    .drop {
+      border: 2px dashed rgba(102, 204, 255, 0.45);
+      border-radius: 16px;
+      padding: 28px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: 0.15s ease;
+      background: rgba(2, 12, 38, 0.55);
+    }
+    .drop.dragover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+    }
+    .drop strong { display: block; font-size: 17px; margin-bottom: 6px; }
+    .drop span { color: var(--muted); font-size: 13px; }
+    input[type="file"] { display: none; }
+    .field { margin-top: 18px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(2, 10, 30, 0.85);
+      color: var(--text);
+      font-size: 15px;
+    }
+    .btn {
+      margin-top: 18px;
+      width: 100%;
+      padding: 14px 18px;
+      border: 0;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      color: #021028;
+    }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .box {
+      margin-top: 20px;
+      padding: 18px;
+      border-radius: 14px;
+      background: rgba(2, 12, 38, 0.7);
+      border: 1px solid var(--border);
+      display: none;
+    }
+    .bar-wrap {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.1);
+      overflow: hidden;
+      margin: 12px 0;
+    }
+    .bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--success));
+      transition: width 0.25s ease;
+    }
+    .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+    .dl {
+      flex: 1 1 200px;
+      text-align: center;
+      text-decoration: none;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      color: #fff;
+      background: var(--success);
+    }
+    .dl.sec { background: rgba(56, 189, 248, 0.2); border: 1px solid var(--accent); color: var(--text); }
+    .err { color: #fda4af; margin-top: 10px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Kinoklipi konverter</h1>
+    <p class="sub">Lae üles 10–60 sekundi klipp ja saa kinovalmis DCP (.ZIP) ning eelvaate (MP4).</p>
+
+    <div id="dropZone" class="drop">
+      <strong id="dropTitle">Lohista videofail siia või klõpsa valimiseks</strong>
+      <span id="dropSub">MP4, MOV, MXF, AVI jm (soovituslikult 10–60 sek)</span>
+      <input id="fileInput" type="file" accept="video/*,.mxf" />
+    </div>
+
+    <div class="field">
+      <label for="clipName">Klipi nimi (valikuline)</label>
+      <input id="clipName" type="text" placeholder="nt kliendi_reklaam_15s" />
+    </div>
+
+    <button id="startBtn" class="btn" disabled>Tee kinovalmis DCP ja MP4 eelvaade</button>
+
+    <div id="progBox" class="box">
+      <div id="stepText">Ettevalmistus...</div>
+      <div class="bar-wrap"><div id="barFill" class="bar"></div></div>
+      <div id="pctText" style="font-size:13px;color:var(--muted);">0%</div>
+      <div id="errText" class="err"></div>
+      <div id="doneActions" class="actions" style="display:none;">
+        <a id="zipLink" class="dl" href="#">Lae alla DCP (.ZIP)</a>
+        <a id="prevLink" class="dl sec" href="#">Lae alla eelvaade (MP4)</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const dropTitle = document.getElementById('dropTitle');
+    const dropSub = document.getElementById('dropSub');
+    const clipName = document.getElementById('clipName');
+    const startBtn = document.getElementById('startBtn');
+    const progBox = document.getElementById('progBox');
+    const stepText = document.getElementById('stepText');
+    const barFill = document.getElementById('barFill');
+    const pctText = document.getElementById('pctText');
+    const errText = document.getElementById('errText');
+    const doneActions = document.getElementById('doneActions');
+    const zipLink = document.getElementById('zipLink');
+    const prevLink = document.getElementById('prevLink');
+
+    let selectedFile = null;
+    let pollTimer = null;
+
+    function setFile(f) {
+      selectedFile = f || null;
+      if (selectedFile) {
+        dropTitle.textContent = selectedFile.name;
+        const mb = (selectedFile.size / (1024 * 1024)).toFixed(1);
+        dropSub.textContent = `${mb} MB — valmis konvertimiseks`;
+        if (!clipName.value.trim()) {
+          clipName.value = selectedFile.name.replace(/\.[^/.]+$/, '');
+        }
+        startBtn.disabled = false;
+      } else {
+        dropTitle.textContent = 'Lohista videofail siia või klõpsa valimiseks';
+        dropSub.textContent = 'MP4, MOV, MXF, AVI jm (soovituslikult 10–60 sek)';
+        startBtn.disabled = true;
+      }
+    }
+
+    dropZone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => setFile(fileInput.files[0]));
+    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        setFile(e.dataTransfer.files[0]);
+      }
+    });
+
+    startBtn.addEventListener('click', async () => {
+      if (!selectedFile) return;
+      clearInterval(pollTimer);
+      startBtn.disabled = true;
+      progBox.style.display = 'block';
+      doneActions.style.display = 'none';
+      errText.textContent = '';
+      stepText.textContent = 'Laen videofaili serverisse...';
+      barFill.style.width = '3%';
+      pctText.textContent = '3%';
+
+      const fd = new FormData();
+      fd.append('video', selectedFile);
+      fd.append('name', clipName.value.trim());
+
+      try {
+        const resp = await fetch('/api/convert', { method: 'POST', body: fd });
+        const data = await resp.json();
+        if (!resp.ok || !data.jobId) {
+          throw new Error(data.error || 'Üleslaadimine ebaõnnestus.');
+        }
+
+        pollTimer = setInterval(async () => {
+          try {
+            const stResp = await fetch(`/api/status/${data.jobId}`);
+            const st = await stResp.json();
+            if (!stResp.ok) throw new Error(st.error || 'Olekupäring ebaõnnestus.');
+
+            stepText.textContent = st.step || 'Töötlen...';
+            const p = Number(st.progress || 0);
+            barFill.style.width = `${p}%`;
+            pctText.textContent = `${p}%`;
+
+            if (st.status === 'done') {
+              clearInterval(pollTimer);
+              startBtn.disabled = false;
+              zipLink.href = `/api/download/${data.jobId}/zip`;
+              if (st.zipDownloadName) zipLink.textContent = `Lae alla ${st.zipDownloadName}`;
+              prevLink.href = `/api/download/${data.jobId}/preview`;
+              if (st.previewDownloadName) prevLink.textContent = `Eelvaade (${st.previewDownloadName})`;
+              doneActions.style.display = 'flex';
+            } else if (st.status === 'error') {
+              clearInterval(pollTimer);
+              startBtn.disabled = false;
+              errText.textContent = st.error || 'Tekkis viga.';
+            }
+          } catch (e) {
+            clearInterval(pollTimer);
+            startBtn.disabled = false;
+            errText.textContent = e.message;
+          }
+        }, 1200);
+      } catch (e) {
+        startBtn.disabled = false;
+        errText.textContent = e.message;
+      }
+    });
+  </script>
+</body>
+</html>
