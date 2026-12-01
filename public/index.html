@@ -1,253 +1,922 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="et">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Kinoklipi konverter — DCP & MP4 eelvaade</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kinoklipi konverter — DCP &amp; Eelvaade</title>
+  <meta name="description" content="Kinovalmis DCP (.ZIP) ja MP4 eelvaate generaator otse brauseris." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23f7c65f'/%3E%3Cstop offset='100%25' stop-color='%23d98a1c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23080b11'/%3E%3Crect x='9' y='16' width='46' height='32' rx='6' fill='none' stroke='url(%23g)' stroke-width='3'/%3E%3Cline x1='15' y1='16' x2='15' y2='48' stroke='%23f7c65f' stroke-opacity='0.35' stroke-width='2'/%3E%3Cline x1='49' y1='16' x2='49' y2='48' stroke='%23f7c65f' stroke-opacity='0.35' stroke-width='2'/%3E%3Cpolygon points='28,24 41,32 28,40' fill='%23f8fafc'/%3E%3C/svg%3E" />
   <style>
     :root {
-      --bg-top: #041338;
-      --bg-bot: #02081a;
-      --card: rgba(10, 28, 74, 0.85);
-      --border: rgba(102, 204, 255, 0.28);
-      --accent: #38bdf8;
-      --accent-2: #2563eb;
-      --success: #10b981;
-      --text: #f8fafc;
-      --muted: #93c5fd;
+      --bg: #06080d;
+      --bg-elevated: rgba(13, 18, 28, 0.78);
+      --bg-card: rgba(19, 26, 40, 0.72);
+      --bg-input: rgba(8, 11, 18, 0.85);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --border-accent: rgba(245, 185, 66, 0.48);
+      --text: #f3f6fb;
+      --text-muted: #93a0b8;
+      --text-dim: #647189;
+      --accent: #f5b942;
+      --accent-hover: #ffca5c;
+      --accent-glow: rgba(245, 185, 66, 0.18);
+      --cyan: #38bdf8;
+      --success: #34d399;
+      --danger: #fb7185;
+      --danger-bg: rgba(251, 113, 133, 0.09);
+      --radius-xl: 22px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
     }
-    * { box-sizing: border-box; }
-    body {
+
+    * {
+      box-sizing: border-box;
       margin: 0;
-      min-height: 100vh;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg);
       color: var(--text);
-      background: linear-gradient(180deg, var(--bg-top), var(--bg-bot));
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+
+    body {
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 24px;
+      padding: 28px 16px;
+      position: relative;
+      background-image:
+        radial-gradient(900px 500px at 50% -10%, rgba(245, 185, 66, 0.11), transparent 65%),
+        radial-gradient(700px 420px at 85% 110%, rgba(56, 189, 248, 0.07), transparent 60%),
+        linear-gradient(180deg, #06080d 0%, #090d16 100%);
     }
-    .wrap {
+
+    /* Peen kinolindi / võrgustiku taustatekstuur */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse at center, black 40%, transparent 82%);
+      -webkit-mask-image: radial-gradient(ellipse at center, black 40%, transparent 82%);
+    }
+
+    .shell {
       width: 100%;
-      max-width: 640px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 28px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      max-width: 600px;
+      position: relative;
+      z-index: 1;
     }
-    h1 { margin: 0 0 6px; font-size: 26px; }
-    .sub { margin: 0 0 22px; color: var(--muted); font-size: 14px; }
-    .drop {
-      border: 2px dashed rgba(102, 204, 255, 0.45);
-      border-radius: 16px;
-      padding: 28px 20px;
+
+    .card {
+      background: var(--bg-elevated);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      padding: 32px;
+      box-shadow:
+        0 30px 70px -20px rgba(0, 0, 0, 0.78),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: border-color 0.25s var(--ease);
+    }
+
+    .header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(245, 185, 66, 0.1);
+      border: 1px solid rgba(245, 185, 66, 0.25);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .badge-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    h1 {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+      color: var(--text);
+    }
+
+    .subtitle {
+      margin-top: 6px;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .spec-pill {
+      flex-shrink: 0;
+      padding: 7px 11px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: right;
+      line-height: 1.45;
+    }
+
+    .spec-pill strong {
+      display: block;
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* Üleslaadimisala (Cinema Frame Dropzone) */
+    .dropzone {
+      position: relative;
+      border: 1.5px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      background: rgba(8, 11, 18, 0.55);
+      padding: 32px 20px;
       text-align: center;
       cursor: pointer;
-      transition: 0.15s ease;
-      background: rgba(2, 12, 38, 0.55);
+      transition:
+        border-color 0.2s var(--ease),
+        background-color 0.2s var(--ease),
+        transform 0.2s var(--ease),
+        box-shadow 0.2s var(--ease);
     }
-    .drop.dragover {
+
+    .dropzone:hover,
+    .dropzone.dragover {
       border-color: var(--accent);
-      background: rgba(56, 189, 248, 0.12);
+      background: rgba(245, 185, 66, 0.05);
+      box-shadow: 0 0 0 4px var(--accent-glow);
     }
-    .drop strong { display: block; font-size: 17px; margin-bottom: 6px; }
-    .drop span { color: var(--muted); font-size: 13px; }
-    input[type="file"] { display: none; }
-    .field { margin-top: 18px; }
-    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+
+    .dropzone.has-file {
+      border-style: solid;
+      border-color: rgba(255, 255, 255, 0.14);
+      background: var(--bg-card);
+      padding: 22px 20px;
+    }
+
+    .dropzone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .dz-icon {
+      width: 44px;
+      height: 44px;
+      margin: 0 auto 12px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      transition: transform 0.2s var(--ease);
+    }
+
+    .dropzone:hover .dz-icon {
+      transform: translateY(-2px);
+    }
+
+    .dz-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .dz-meta {
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dz-meta span.ready {
+      color: var(--cyan);
+      font-weight: 500;
+    }
+
+    .file-actions {
+      margin-top: 12px;
+      display: none;
+      justify-content: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    .dropzone.has-file .file-actions {
+      display: flex;
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.18s var(--ease);
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text);
+    }
+
+    /* Sisendväli */
+    .field {
+      margin-top: 20px;
+    }
+
+    .field-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .field-hint {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
     input[type="text"] {
       width: 100%;
-      padding: 12px 14px;
-      border-radius: 10px;
+      padding: 13px 15px;
+      border-radius: var(--radius-md);
       border: 1px solid var(--border);
-      background: rgba(2, 10, 30, 0.85);
+      background: var(--bg-input);
       color: var(--text);
+      font-family: var(--font-sans);
       font-size: 15px;
+      outline: none;
+      transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease);
     }
-    .btn {
-      margin-top: 18px;
+
+    input[type="text"]::placeholder {
+      color: var(--text-dim);
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    /* Põhinupp */
+    .btn-primary {
+      margin-top: 22px;
       width: 100%;
-      padding: 14px 18px;
-      border: 0;
-      border-radius: 12px;
+      padding: 15px 20px;
+      border: none;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #f7c65f 0%, #e59d24 100%);
+      color: #0b0d12;
+      font-family: var(--font-sans);
       font-size: 15px;
       font-weight: 700;
+      letter-spacing: -0.01em;
       cursor: pointer;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      color: #021028;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      box-shadow:
+        0 10px 25px -8px rgba(245, 185, 66, 0.5),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.16s var(--ease), filter 0.16s var(--ease), opacity 0.16s var(--ease);
     }
-    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-    .box {
-      margin-top: 20px;
-      padding: 18px;
-      border-radius: 14px;
-      background: rgba(2, 12, 38, 0.7);
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* Oleku- ja progressipaneel */
+    .status-panel {
+      margin-top: 22px;
+      padding: 18px 20px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-card);
       border: 1px solid var(--border);
       display: none;
+      animation: fadeSlide 0.25s var(--ease);
     }
-    .bar-wrap {
-      height: 10px;
+
+    .status-panel.visible {
+      display: block;
+    }
+
+    .status-panel.is-error {
+      border-color: rgba(251, 113, 133, 0.35);
+      background: var(--danger-bg);
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .status-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .status-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid rgba(245, 185, 66, 0.25);
+      border-top-color: var(--accent);
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .status-pct {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
       border-radius: 999px;
-      background: rgba(255,255,255,0.1);
+      background: rgba(255, 255, 255, 0.08);
       overflow: hidden;
-      margin: 12px 0;
     }
-    .bar {
+
+    .progress-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, var(--accent), var(--success));
-      transition: width 0.25s ease;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8 0%, #f5b942 100%);
+      transition: width 0.35s var(--ease);
     }
-    .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
-    .dl {
-      flex: 1 1 200px;
-      text-align: center;
-      text-decoration: none;
-      padding: 12px 16px;
-      border-radius: 10px;
-      font-weight: 700;
-      color: #fff;
+
+    .status-panel.is-error .progress-fill {
+      background: var(--danger);
+    }
+
+    .status-panel.is-done .progress-fill {
       background: var(--success);
     }
-    .dl.sec { background: rgba(56, 189, 248, 0.2); border: 1px solid var(--accent); color: var(--text); }
-    .err { color: #fda4af; margin-top: 10px; font-size: 14px; }
+
+    .steps-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-top: 12px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--text-dim);
+    }
+
+    .step-item {
+      padding: 5px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid transparent;
+      text-align: center;
+      transition: all 0.2s var(--ease);
+    }
+
+    .step-item.active {
+      color: var(--accent);
+      border-color: rgba(245, 185, 66, 0.3);
+      background: rgba(245, 185, 66, 0.07);
+    }
+
+    .step-item.done {
+      color: var(--success);
+      border-color: rgba(52, 211, 153, 0.25);
+    }
+
+    .status-message {
+      margin-top: 12px;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .status-panel.is-error .status-message {
+      color: var(--danger);
+      font-weight: 500;
+    }
+
+    /* Valmis failide allalaadimiskaardid */
+    .downloads {
+      margin-top: 16px;
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .downloads.visible {
+      display: grid;
+    }
+
+    .dl-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: rgba(8, 11, 18, 0.8);
+      border: 1px solid var(--border-strong);
+      text-decoration: none;
+      color: var(--text);
+      transition: border-color 0.2s var(--ease), transform 0.2s var(--ease);
+    }
+
+    .dl-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .dl-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+    }
+
+    .dl-card.preview .dl-tag {
+      color: var(--cyan);
+    }
+
+    .dl-title {
+      margin-top: 4px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .dl-sub {
+      margin-top: 3px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .footer-note {
+      margin-top: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-dim);
+    }
+
+    @media (max-width: 540px) {
+      .card { padding: 22px 18px; }
+      .header { flex-direction: column; }
+      .spec-pill { text-align: left; }
+      .steps-row { grid-template-columns: repeat(2, 1fr); }
+      .downloads { grid-template-columns: 1fr; }
+      .footer-note { flex-direction: column; align-items: flex-start; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <h1>Kinoklipi konverter</h1>
-    <p class="sub">Lae üles 10–60 sekundi klipp ja saa kinovalmis DCP (.ZIP) ning eelvaate (MP4).</p>
+  <main class="shell">
+    <section class="card" aria-label="Kinoklipi konverter">
+      <header class="header">
+        <div>
+          <div class="badge"><span class="badge-dot"></span> DCP Mastering</div>
+          <h1>Kinoklipi konverter</h1>
+          <p class="subtitle">Lae üles videoklipp ja saa kinovalmis DCP-pakett (.ZIP) koos MP4 eelvaatega.</p>
+        </div>
+        <div class="spec-pill">
+          <strong>2K / 24 fps</strong>
+          SMPTE DCP + MP4
+        </div>
+      </header>
 
-    <div id="dropZone" class="drop">
-      <strong id="dropTitle">Lohista videofail siia või klõpsa valimiseks</strong>
-      <span id="dropSub">MP4, MOV, MXF, AVI jm (soovituslikult 10–60 sek)</span>
-      <input id="fileInput" type="file" accept="video/*,.mxf" />
-    </div>
+      <form id="convertForm" novalidate>
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="videoInput" name="video" accept="video/*" aria-label="Vali videofail" />
+          <div class="dz-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="4" width="20" height="16" rx="3"></rect>
+              <polygon points="10 9 15 12 10 15 10 9" fill="currentColor" stroke="none"></polygon>
+            </svg>
+          </div>
+          <div class="dz-title" id="fileName">Lohista videofail siia või klõpsa valimiseks</div>
+          <div class="dz-meta" id="fileMeta">MP4, MOV, MXF — soovitatavalt lühike kinoklipp</div>
+          <div class="file-actions">
+            <button type="button" class="btn-ghost" id="clearFileBtn">Vaheta fail</button>
+          </div>
+        </div>
 
-    <div class="field">
-      <label for="clipName">Klipi nimi (valikuline)</label>
-      <input id="clipName" type="text" placeholder="nt kliendi_reklaam_15s" />
-    </div>
+        <div class="field">
+          <div class="field-header">
+            <label for="clipName">Klipi nimi (valikuline)</label>
+            <span class="field-hint">DCP ContentTitle</span>
+          </div>
+          <input
+            type="text"
+            id="clipName"
+            name="clipName"
+            placeholder="nt Reklaamklipp_2026_2K"
+            autocomplete="off"
+          />
+        </div>
 
-    <button id="startBtn" class="btn" disabled>Tee kinovalmis DCP ja MP4 eelvaade</button>
+        <button type="submit" class="btn-primary" id="submitBtn" disabled>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14"></path>
+            <path d="m12 5 7 7-7 7"></path>
+          </svg>
+          <span>Tee kinovalmis DCP ja MP4 eelvaade</span>
+        </button>
+      </form>
 
-    <div id="progBox" class="box">
-      <div id="stepText">Ettevalmistus...</div>
-      <div class="bar-wrap"><div id="barFill" class="bar"></div></div>
-      <div id="pctText" style="font-size:13px;color:var(--muted);">0%</div>
-      <div id="errText" class="err"></div>
-      <div id="doneActions" class="actions" style="display:none;">
-        <a id="zipLink" class="dl" href="#">Lae alla DCP (.ZIP)</a>
-        <a id="prevLink" class="dl sec" href="#">Lae alla eelvaade (MP4)</a>
+      <div class="status-panel" id="statusPanel" role="status" aria-live="polite">
+        <div class="status-top">
+          <div class="status-label">
+            <span class="spinner" id="statusSpinner"></span>
+            <span id="statusTitle">Tööriistade kontroll...</span>
+          </div>
+          <div class="status-pct" id="statusPct">0%</div>
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="steps-row" id="stepsRow">
+          <div class="step-item" data-step="0">1. Üleslaadimine</div>
+          <div class="step-item" data-step="1">2. Analüüs</div>
+          <div class="step-item" data-step="2">3. DCP pakett</div>
+          <div class="step-item" data-step="3">4. MP4 eelvaade</div>
+        </div>
+
+        <div class="status-message" id="statusMessage">Valmistun faili saatmiseks...</div>
+
+        <div class="downloads" id="downloads">
+          <a class="dl-card dcp" id="dcpLink" href="#" download>
+            <div>
+              <div class="dl-tag">Kinolevi pakett</div>
+              <div class="dl-title">Lae alla DCP (.ZIP)</div>
+            </div>
+            <div class="dl-sub">Valmis kinoprojektorile</div>
+          </a>
+          <a class="dl-card preview" id="mp4Link" href="#" download>
+            <div>
+              <div class="dl-tag">Kontrollfail</div>
+              <div class="dl-title">Lae alla eelvaade (.MP4)</div>
+            </div>
+            <div class="dl-sub">Kiireks ülevaatuseks</div>
+          </a>
+        </div>
       </div>
-    </div>
-  </div>
+
+      <footer class="footer-note">
+        <span>Töötab brauseris nii Macis kui Windowsis</span>
+        <span>DCP-o-matic 2 + FFmpeg</span>
+      </footer>
+    </section>
+  </main>
 
   <script>
-    const dropZone = document.getElementById('dropZone');
-    const fileInput = document.getElementById('fileInput');
-    const dropTitle = document.getElementById('dropTitle');
-    const dropSub = document.getElementById('dropSub');
-    const clipName = document.getElementById('clipName');
-    const startBtn = document.getElementById('startBtn');
-    const progBox = document.getElementById('progBox');
-    const stepText = document.getElementById('stepText');
-    const barFill = document.getElementById('barFill');
-    const pctText = document.getElementById('pctText');
-    const errText = document.getElementById('errText');
-    const doneActions = document.getElementById('doneActions');
-    const zipLink = document.getElementById('zipLink');
-    const prevLink = document.getElementById('prevLink');
+    const form = document.getElementById('convertForm');
+    const dropzone = document.getElementById('dropzone');
+    const videoInput = document.getElementById('videoInput');
+    const fileNameEl = document.getElementById('fileName');
+    const fileMetaEl = document.getElementById('fileMeta');
+    const clearFileBtn = document.getElementById('clearFileBtn');
+    const clipNameInput = document.getElementById('clipName');
+    const submitBtn = document.getElementById('submitBtn');
+
+    const statusPanel = document.getElementById('statusPanel');
+    const statusSpinner = document.getElementById('statusSpinner');
+    const statusTitle = document.getElementById('statusTitle');
+    const statusPct = document.getElementById('statusPct');
+    const progressFill = document.getElementById('progressFill');
+    const statusMessage = document.getElementById('statusMessage');
+    const downloadsEl = document.getElementById('downloads');
+    const dcpLink = document.getElementById('dcpLink');
+    const mp4Link = document.getElementById('mp4Link');
+    const stepEls = Array.from(document.querySelectorAll('.step-item'));
 
     let selectedFile = null;
     let pollTimer = null;
 
-    function setFile(f) {
-      selectedFile = f || null;
-      if (selectedFile) {
-        dropTitle.textContent = selectedFile.name;
-        const mb = (selectedFile.size / (1024 * 1024)).toFixed(1);
-        dropSub.textContent = `${mb} MB — valmis konvertimiseks`;
-        if (!clipName.value.trim()) {
-          clipName.value = selectedFile.name.replace(/\.[^/.]+$/, '');
-        }
-        startBtn.disabled = false;
-      } else {
-        dropTitle.textContent = 'Lohista videofail siia või klõpsa valimiseks';
-        dropSub.textContent = 'MP4, MOV, MXF, AVI jm (soovituslikult 10–60 sek)';
-        startBtn.disabled = true;
+    function formatBytes(bytes) {
+      if (!bytes) return '0 MB';
+      const mb = bytes / (1024 * 1024);
+      return mb >= 1024 ? `${(mb / 1024).toFixed(2)} GB` : `${mb.toFixed(1)} MB`;
+    }
+
+    function setFile(file) {
+      selectedFile = file || null;
+      if (!selectedFile) {
+        dropzone.classList.remove('has-file');
+        fileNameEl.textContent = 'Lohista videofail siia või klõpsa valimiseks';
+        fileMetaEl.textContent = 'MP4, MOV, MXF — soovitatavalt lühike kinoklipp';
+        submitBtn.disabled = true;
+        return;
+      }
+
+      dropzone.classList.add('has-file');
+      fileNameEl.textContent = selectedFile.name;
+      fileMetaEl.innerHTML = `${formatBytes(selectedFile.size)} — <span class="ready">valmis konvertimiseks</span>`;
+      submitBtn.disabled = false;
+
+      if (!clipNameInput.value.trim()) {
+        clipNameInput.value = selectedFile.name.replace(/\.[^/.]+$/, '');
       }
     }
 
-    dropZone.addEventListener('click', () => fileInput.click());
-    fileInput.addEventListener('change', () => setFile(fileInput.files[0]));
-    dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
-    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
-    dropZone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dropZone.classList.remove('dragover');
-      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-        setFile(e.dataTransfer.files[0]);
+    videoInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) {
+        setFile(e.target.files[0]);
       }
     });
 
-    startBtn.addEventListener('click', async () => {
-      if (!selectedFile) return;
-      clearInterval(pollTimer);
-      startBtn.disabled = true;
-      progBox.style.display = 'block';
-      doneActions.style.display = 'none';
-      errText.textContent = '';
-      stepText.textContent = 'Laen videofaili serverisse...';
-      barFill.style.width = '3%';
-      pctText.textContent = '3%';
+    clearFileBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      videoInput.value = '';
+      clipNameInput.value = '';
+      setFile(null);
+      statusPanel.classList.remove('visible');
+    });
 
-      const fd = new FormData();
-      fd.append('video', selectedFile);
-      fd.append('name', clipName.value.trim());
+    ['dragenter', 'dragover'].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      });
+    });
+
+    ['dragleave', 'drop'].forEach((evt) => {
+      dropzone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+      });
+    });
+
+    dropzone.addEventListener('drop', (e) => {
+      const files = e.dataTransfer && e.dataTransfer.files;
+      if (files && files[0]) {
+        videoInput.files = files;
+        setFile(files[0]);
+      }
+    });
+
+    function updateSteps(pct) {
+      const activeIdx = pct < 20 ? 0 : pct < 40 ? 1 : pct < 85 ? 2 : 3;
+      stepEls.forEach((el, idx) => {
+        el.classList.toggle('done', idx < activeIdx || pct >= 100);
+        el.classList.toggle('active', idx === activeIdx && pct < 100);
+      });
+    }
+
+    function setProgress(pct, title, message, state = 'working') {
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      statusPanel.classList.add('visible');
+      statusPanel.classList.toggle('is-error', state === 'error');
+      statusPanel.classList.toggle('is-done', state === 'done');
+      statusSpinner.style.display = state === 'working' ? 'inline-block' : 'none';
+
+      statusTitle.textContent = title;
+      statusPct.textContent = `${clamped}%`;
+      progressFill.style.width = `${clamped}%`;
+      statusMessage.textContent = message || '';
+      updateSteps(clamped);
+    }
+
+    function showDownloads(data) {
+      const dcpUrl = data.dcpUrl || data.zipUrl || data.dcp || (data.files && data.files.dcp);
+      const mp4Url = data.previewUrl || data.mp4Url || data.preview || (data.files && data.files.preview);
+
+      if (dcpUrl) {
+        dcpLink.href = dcpUrl;
+        dcpLink.style.display = 'flex';
+      } else {
+        dcpLink.style.display = 'none';
+      }
+
+      if (mp4Url) {
+        mp4Link.href = mp4Url;
+        mp4Link.style.display = 'flex';
+      } else {
+        mp4Link.style.display = 'none';
+      }
+
+      downloadsEl.classList.toggle('visible', Boolean(dcpUrl || mp4Url));
+    }
+
+    async function pollJob(jobId, statusBase) {
+      if (pollTimer) clearInterval(pollTimer);
+
+      const check = async () => {
+        try {
+          const res = await fetch(`${statusBase}/${encodeURIComponent(jobId)}`);
+          const data = await res.json();
+
+          if (!res.ok || data.error || data.status === 'error' || data.status === 'failed') {
+            clearInterval(pollTimer);
+            submitBtn.disabled = false;
+            setProgress(data.progress || 5, 'Töö katkes', data.error || data.message || 'Serveris tekkis viga.', 'error');
+            return;
+          }
+
+          const pct = typeof data.progress === 'number' ? data.progress : (data.status === 'done' || data.status === 'completed' ? 100 : 50);
+
+          if (data.status === 'done' || data.status === 'completed' || pct >= 100) {
+            clearInterval(pollTimer);
+            submitBtn.disabled = false;
+            setProgress(100, 'Valmis!', data.message || 'Kinovalmis DCP ja MP4 eelvaade on allalaadimiseks valmis.', 'done');
+            showDownloads(data);
+            return;
+          }
+
+          setProgress(
+            pct,
+            data.stage || data.step || 'Konvertimine käib...',
+            data.message || 'DCP-o-matic 2 ja FFmpeg töötlevad klippi...',
+            'working'
+          );
+        } catch (err) {
+          // Ajutine võrguviivitus — proovime järgmisel intervallil uuesti
+        }
+      };
+
+      await check();
+      pollTimer = setInterval(check, 2000);
+    }
+
+    function uploadWithProgress(url, formData) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', url);
+
+        xhr.upload.addEventListener('progress', (e) => {
+          if (e.lengthComputable) {
+            const upPct = Math.min(18, Math.round((e.loaded / e.total) * 18));
+            setProgress(upPct, 'Faili üleslaadimine...', `${formatBytes(e.loaded)} / ${formatBytes(e.total)}`, 'working');
+          }
+        });
+
+        xhr.onload = () => {
+          let payload = {};
+          try {
+            payload = JSON.parse(xhr.responseText || '{}');
+          } catch (_) {}
+          resolve({ status: xhr.status, ok: xhr.status >= 200 && xhr.status < 300, data: payload });
+        };
+
+        xhr.onerror = () => reject(new Error('Võrguühenduse viga faili saatmisel.'));
+        xhr.send(formData);
+      });
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!selectedFile) return;
+
+      if (pollTimer) clearInterval(pollTimer);
+      downloadsEl.classList.remove('visible');
+      submitBtn.disabled = true;
+
+      setProgress(2, 'Üleslaadimise algus...', 'Ühendun serveriga...', 'working');
+
+      const endpoints = [
+        { post: '/api/convert', status: '/api/jobs' },
+        { post: '/api/jobs', status: '/api/jobs' },
+        { post: '/convert', status: '/status' }
+      ];
 
       try {
-        const resp = await fetch('/api/convert', { method: 'POST', body: fd });
-        const data = await resp.json();
-        if (!resp.ok || !data.jobId) {
-          throw new Error(data.error || 'Üleslaadimine ebaõnnestus.');
+        let result = null;
+        let usedEndpoint = endpoints[0];
+
+        for (const ep of endpoints) {
+          const fd = new FormData();
+          fd.append('video', selectedFile);
+          fd.append('file', selectedFile);
+          if (clipNameInput.value.trim()) {
+            fd.append('clipName', clipNameInput.value.trim());
+            fd.append('title', clipNameInput.value.trim());
+          }
+
+          const attempt = await uploadWithProgress(ep.post, fd);
+          if (attempt.status !== 404) {
+            result = attempt;
+            usedEndpoint = ep;
+            break;
+          }
         }
 
-        pollTimer = setInterval(async () => {
-          try {
-            const stResp = await fetch(`/api/status/${data.jobId}`);
-            const st = await stResp.json();
-            if (!stResp.ok) throw new Error(st.error || 'Olekupäring ebaõnnestus.');
+        if (!result) {
+          throw new Error('Serveri üleslaadimise aadressi ei leitud.');
+        }
 
-            stepText.textContent = st.step || 'Töötlen...';
-            const p = Number(st.progress || 0);
-            barFill.style.width = `${p}%`;
-            pctText.textContent = `${p}%`;
+        if (!result.ok || result.data.error) {
+          submitBtn.disabled = false;
+          setProgress(5, 'Tööriistade kontroll...', result.data.error || result.data.message || 'Konvertimist ei saanud alustada.', 'error');
+          return;
+        }
 
-            if (st.status === 'done') {
-              clearInterval(pollTimer);
-              startBtn.disabled = false;
-              zipLink.href = `/api/download/${data.jobId}/zip`;
-              if (st.zipDownloadName) zipLink.textContent = `Lae alla ${st.zipDownloadName}`;
-              prevLink.href = `/api/download/${data.jobId}/preview`;
-              if (st.previewDownloadName) prevLink.textContent = `Eelvaade (${st.previewDownloadName})`;
-              doneActions.style.display = 'flex';
-            } else if (st.status === 'error') {
-              clearInterval(pollTimer);
-              startBtn.disabled = false;
-              errText.textContent = st.error || 'Tekkis viga.';
-            }
-          } catch (e) {
-            clearInterval(pollTimer);
-            startBtn.disabled = false;
-            errText.textContent = e.message;
-          }
-        }, 1200);
-      } catch (e) {
-        startBtn.disabled = false;
-        errText.textContent = e.message;
+        const jobId = result.data.jobId || result.data.id;
+        if (jobId) {
+          setProgress(20, 'Töö järjekorras...', 'Käivitan DCP-o-matic 2 ja FFmpeg töötluse...', 'working');
+          await pollJob(jobId, result.data.statusUrl ? result.data.statusUrl.replace(`/${jobId}`, '') : usedEndpoint.status);
+        } else {
+          submitBtn.disabled = false;
+          setProgress(100, 'Valmis!', result.data.message || 'Failid on valmis.', 'done');
+          showDownloads(result.data);
+        }
+      } catch (err) {
+        submitBtn.disabled = false;
+        setProgress(5, 'Viga', err.message || 'Midagi läks valesti.', 'error');
       }
     });
   </script>
